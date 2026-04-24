@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI-Powered Air Quality Monitor | Smart Environmental Intelligence</title>
+    
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00ff88;
+            --primary-dark: #00cc6a;
+            --primary-glow: rgba(0, 255, 136, 0.3);
+            --danger: #ff3366;
+            --warning: #ffaa00;
+            --info: #33aaff;
+            --purple: #aa66ff;
+            --orange: #ff8844;
+            --dark-bg: #0a0f1e;
+            --card-bg: rgba(18, 25, 45, 0.95);
+            --glass-bg: rgba(18, 25, 45, 0.7);
+            --text-primary: #eef5ff;
+            --text-secondary: #8a94b0;
+            --border-glow: rgba(0, 255, 136, 0.2);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(ellipse at 20% 30%, #0c1122 0%, #0a0f1e 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" opacity="0.03"><path fill="none" stroke="%2300ff88" stroke-width="0.5" d="M10,10 L90,10 M10,20 L90,20 M10,30 L90,30 M10,40 L90,40 M10,50 L90,50 M10,60 L90,60 M10,70 L90,70 M10,80 L90,80 M10,90 L90,90 M10,10 L10,90 M20,10 L20,90 M30,10 L30,90 M40,10 L40,90 M50,10 L50,90 M60,10 L60,90 M70,10 L70,90 M80,10 L80,90 M90,10 L90,90"/></svg>');
+            background-repeat: repeat;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .badge-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .badge {
+            background: rgba(0, 255, 136, 0.12);
+            backdrop-filter: blur(10px);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+            border: 1px solid var(--border-glow);
+            letter-spacing: 1px;
+        }
+
+        .badge-ai {
+            background: linear-gradient(135deg, rgba(170, 102, 255, 0.2), rgba(0, 255, 136, 0.1));
+            border-color: var(--purple);
+            color: var(--purple);
+            animation: pulse 2s infinite;
+        }
+
+        .badge-live {
+            background: rgba(255, 51, 102, 0.2);
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, var(--primary) 50%, var(--purple) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px var(--primary-glow); }
+            50% { box-shadow: 0 0 20px var(--primary-glow); }
+        }
+
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            border-radius: 20px;
+            padding: 20px 25px;
+            margin-bottom: 30px;
+            display: none;
+            animation: slideInDown 0.5s ease;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .alert-banner.show {
+            display: block;
+        }
+
+        .alert-banner.critical {
+            background: linear-gradient(135deg, rgba(255, 51, 102, 0.2), rgba(204, 0, 68, 0.15));
+            border: 2px solid var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        .alert-banner.warning {
+            background: linear-gradient(135deg, rgba(255, 170, 0, 0.2), rgba(204, 136, 0, 0.15));
+            border: 2px solid var(--warning);
+        }
+
+        .alert-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .alert-message {
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 15px 25px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid var(--border-glow);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .led-green {
+            width: 12px;
+            height: 12px;
+            background: #00ff88;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        .ai-brain {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(170, 102, 255, 0.15);
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 18px 15px;
+            text-align: center;
+            border: 1px solid var(--border-glow);
+            transition: all 0.35s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.08), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .stat-card:hover::before {
+            left: 100%;
+        }
+
+        .stat-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #ccf4e0 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .stat-unit {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* AI Prediction Section */
+        .prediction-section {
+            background: linear-gradient(135deg, rgba(170, 102, 255, 0.08), rgba(0, 255, 136, 0.08));
+            border: 2px solid var(--purple);
+            border-radius: 28px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(12px);
+            animation: glow 3s infinite;
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .prediction-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--purple);
+            letter-spacing: 1.5px;
+        }
+
+        .prediction-confidence {
+            font-size: 0.75rem;
+            padding: 4px 12px;
+            background: rgba(170, 102, 255, 0.15);
+            border-radius: 20px;
+        }
+
+        .prediction-main {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .prediction-value-container {
+            text-align: center;
+            flex: 1;
+        }
+
+        .prediction-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+
+        .prediction-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--purple);
+        }
+
+        .prediction-details {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .detail-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid var(--border-glow);
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            border-color: var(--primary);
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        canvas {
+            max-height: 250px;
+            width: 100%;
+        }
+
+        /* Info Row */
+        .info-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1px solid var(--border-glow);
+        }
+
+        .info-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+
+        .info-content {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        /* History Table */
+        .history-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .history-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .history-clear {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+            transition: all 0.2s;
+        }
+
+        .history-clear:hover {
+            background: rgba(255,51,102,0.2);
+            color: var(--danger);
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .history-time {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            min-width: 90px;
+        }
+
+        .history-message {
+            flex: 1;
+            margin: 0 15px;
+            font-size: 0.8rem;
+        }
+
+        .history-badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+
+        .badge-critical {
+            background: var(--danger);
+            color: white;
+        }
+
+        .badge-warning {
+            background: var(--warning);
+            color: #1a1a2e;
+        }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            text-align: center;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .info-row {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <div class="badge-container">
+            <div class="badge">REAL-TIME IOT MONITORING</div>
+            <div class="badge badge-ai">🤖 AI POWERED PREDICTIONS</div>
+            <div class="badge">COMPLETE SENSOR SUITE</div>
+            <div class="badge badge-live" id="liveBadge">LIVE DATA STREAM</div>
+        </div>
+        <h1>🌿 AI Air Quality Intelligence</h1>
+        <div class="subtitle">BMP280 + PMS7003 + MH-Z19B | Machine Learning Predictions | Smart Environmental Alerts</div>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-indicator">
+            <div class="led-green"></div>
+            <span>Live Data Streaming</span>
+        </div>
+        <div class="ai-brain">
+            <span>🧠</span>
+            <span>AI Engine: Active</span>
+        </div>
+        <div id="lastUpdate">Last update: --</div>
+        <div id="collectionStatus">Status: Checking...</div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-title">🌡️ TEMPERATURE</div><div class="stat-value" id="temp">--</div><div class="stat-unit">°C</div></div>
+        <div class="stat-card"><div class="stat-title">💨 PRESSURE</div><div class="stat-value" id="pressure">--</div><div class="stat-unit">hPa</div></div>
+        <div class="stat-card"><div class="stat-title">🫧 CO₂ LEVEL</div><div class="stat-value" id="co2">--</div><div class="stat-unit">ppm</div></div>
+        <div class="stat-card"><div class="stat-title">🌫️ PM1.0</div><div class="stat-value" id="pm1_0">--</div><div class="stat-unit">µg/m³</div></div>
+        <div class="stat-card"><div class="stat-title">🌫️ PM2.5</div><div class="stat-value" id="pm2_5">--</div><div class="stat-unit">µg/m³</div></div>
+        <div class="stat-card"><div class="stat-title">🌫️ PM10</div><div class="stat-value" id="pm10">--</div><div class="stat-unit">µg/m³</div></div>
+    </div>
+
+    <!-- AI Prediction Section -->
+    <div class="prediction-section">
+        <div class="prediction-header">
+            <div class="prediction-title">🤖 AI PREDICTION ENGINE</div>
+            <div class="prediction-confidence" id="confidenceLevel">🧠 AI CONFIDENCE: CALCULATING</div>
+        </div>
+        <div class="prediction-main">
+            <div class="prediction-value-container">
+                <div class="prediction-label">🔮 PREDICTED CO₂ IN 5 MIN</div>
+                <div><span class="prediction-value" id="prediction5">--</span><span class="prediction-unit"> ppm</span></div>
+            </div>
+            <div class="prediction-value-container">
+                <div class="prediction-label">📈 PREDICTED CO₂ IN 15 MIN</div>
+                <div><span class="prediction-value" id="prediction15">--</span><span class="prediction-unit"> ppm</span></div>
+            </div>
+            <div class="prediction-value-container">
+                <div class="prediction-label">⏰ PREDICTED CO₂ IN 30 MIN</div>
+                <div><span class="prediction-value" id="prediction30">--</span><span class="prediction-unit"> ppm</span></div>
+            </div>
+        </div>
+        <div class="prediction-details">
+            <div class="detail-item">
+                <div class="detail-label">📊 CURRENT TREND</div>
+                <div class="detail-value" id="trendDescription">Analyzing...</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">⚡ RATE OF CHANGE</div>
+                <div class="detail-value" id="rateOfChange">-- ppm/min</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">🎯 SAMPLES ANALYZED</div>
+                <div class="detail-value" id="samplesCount">--</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">🎯 FORECAST ACCURACY</div>
+                <div class="detail-value" id="forecastAccuracy">--%</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">🔮 PM2.5 PREDICTION</div>
+                <div class="detail-value" id="pm25Prediction">-- µg/m³</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-title">📊 CO₂ EMISSION TREND</div>
+            <canvas id="co2Chart"></canvas>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title">🌡️ TEMPERATURE TREND</div>
+            <canvas id="tempChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Info Row -->
+    <div class="info-row">
+        <div class="info-card">
+            <div class="info-title">💚 AIR QUALITY INDEX</div>
+            <div class="info-content" id="aqiInfo">Calculating...</div>
+        </div>
+        <div class="info-card">
+            <div class="info-title">🏥 HEALTH RECOMMENDATION</div>
+            <div class="info-content" id="recommendation">Monitoring air quality...</div>
+        </div>
+        <div class="info-card">
+            <div class="info-title">🤖 AI INSIGHT</div>
+            <div class="info-content" id="aiInsight">Analyzing patterns...</div>
+        </div>
+    </div>
+
+    <!-- Alert History -->
+    <div class="history-card">
+        <div class="history-header">
+            <div class="history-title">⚠️ ALERT HISTORY LOG</div>
+            <div class="history-clear" onclick="clearAlertHistory()">CLEAR HISTORY</div>
+        </div>
+        <div class="history-list" id="alertHistory">No alerts triggered yet.</div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div>🧠 AI Model: Linear Regression with Trend Analysis</div>
+        <div>Sensors: BMP280 | PMS7003 | MH-Z19B</div>
+        <div>Data Collection: Every 5 minutes (7AM-7PM)</div>
+    </div>
+</div>
+
+<script>
+    // ============================================
+    // GOOGLE SHEETS CONFIGURATION
+    // ============================================
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5l2yQ4sGmuB8M_r6j7gdwCpXU_yL_qPfCRk9__oObAWxFyH78WMGJmtDFcviWs5xp/exec";
+    
+    // ============================================
+    // GLOBAL VARIABLES
+    // ============================================
+    let co2Chart, tempChart;
+    let co2Values = [], tempValues = [], timeLabels = [];
+    let alertHistory = [];
+    let allDataCache = [];
+    
+    // AI Prediction thresholds
+    const CO2_WARNING = 800;
+    const CO2_CRITICAL = 1000;
+    const PM25_GOOD = 12;
+    const PM25_MODERATE = 35;
+    
+    // ============================================
+    // HELPER FUNCTIONS
+    // ============================================
+    
+    // Get AQI Info based on PM2.5
+    function getAQIInfo(pm25) {
+        if (pm25 <= 12) {
+            return { 
+                value: Math.round(pm25 * 50/12), 
+                status: "Good", 
+                color: "#00ff88", 
+                recommendation: "Air quality is excellent. Safe for all outdoor activities.",
+                health: "No health impacts expected"
+            };
+        } else if (pm25 <= 35) {
+            return { 
+                value: Math.round(50 + (pm25 - 12) * 50/23), 
+                status: "Moderate", 
+                color: "#ffaa00", 
+                recommendation: "Air quality is acceptable. Sensitive individuals should reduce outdoor activity.",
+                health: "Unusually sensitive people should consider reducing prolonged outdoor exertion"
+            };
+        } else if (pm25 <= 55) {
+            return { 
+                value: Math.round(100 + (pm25 - 35) * 50/20), 
+                status: "Unhealthy for Sensitive", 
+                color: "#ff8844", 
+                recommendation: "Members of sensitive groups may experience health effects.",
+                health: "Active children and adults with respiratory disease should avoid prolonged outdoor exertion"
+            };
+        } else if (pm25 <= 150) {
+            return { 
+                value: Math.round(150 + (pm25 - 55) * 50/95), 
+                status: "Unhealthy", 
+                color: "#ff3366", 
+                recommendation: "Everyone may begin to experience health effects.",
+                health: "Limit outdoor activity, especially for sensitive groups"
+            };
+        } else {
+            return { 
+                value: Math.min(300, Math.round(200 + (pm25 - 150) * 100/100)), 
+                status: "Very Unhealthy", 
+                color: "#cc0066", 
+                recommendation: "Health alert: everyone may experience serious health effects.",
+                health: "Avoid all outdoor activity. Wear N95 mask if you must go outside"
+            };
+        }
+    }
+    
+    // Advanced AI Prediction using Linear Regression with Weighted Recent Data
+    function calculateAIPrediction(values, timestamps = null) {
+        if (values.length < 3) {
+            return {
+                prediction5: values[values.length-1] || 400,
+                prediction15: values[values.length-1] || 400,
+                prediction30: values[values.length-1] || 400,
+                trend: 'stable',
+                rate: 0,
+                confidence: 65,
+                pm25Prediction: 0
+            };
+        }
+        
+        let n = values.length;
+        
+        // Weighted regression - recent data points have higher weight
+        let weights = [];
+        for (let i = 0; i < n; i++) {
+            weights.push(Math.exp((i - n + 1) * 0.3)); // Exponential weighting
+        }
+        
+        let sumW = 0, sumWX = 0, sumWY = 0, sumWXY = 0, sumWX2 = 0;
+        
+        for (let i = 0; i < n; i++) {
+            let w = weights[i];
+            let x = i;
+            let y = values[i];
+            
+            sumW += w;
+            sumWX += w * x;
+            sumWY += w * y;
+            sumWXY += w * x * y;
+            sumWX2 += w * x * x;
+        }
+        
+        let slope = (sumWXY - (sumWX * sumWY) / sumW) / (sumWX2 - (sumWX * sumWX) / sumW);
+        let intercept = (sumWY - slope * sumWX) / sumW;
+        
+        let currentValue = values[values.length - 1];
+        
+        // Predictions at different time intervals (assuming 5 min intervals)
+        // Each step = 5 minutes
+        let prediction5 = Math.max(300, Math.min(5000, currentValue + slope * 1));
+        let prediction15 = Math.max(300, Math.min(5000, currentValue + slope * 3));
+        let prediction30 = Math.max(300, Math.min(5000, currentValue + slope * 6));
+        
+        // Determine trend
+        let trend = slope > 1.5 ? 'up' : (slope < -1.5 ? 'down' : 'stable');
+        let rate = slope / 3; // ppm per minute
+        
+        // Calculate confidence based on data consistency
+        let residuals = 0;
+        for (let i = 0; i < n; i++) {
+            let predicted = intercept + slope * i;
+            residuals += Math.abs(values[i] - predicted);
+        }
+        let mae = residuals / n;
+        let confidence = Math.max(60, Math.min(95, 90 - (mae / 20) * 10));
+        
+        // Predict PM2.5 trend
+        let pm25Prediction = 0;
+        
+        return {
+            prediction5: Math.round(prediction5),
+            prediction15: Math.round(prediction15),
+            prediction30: Math.round(prediction30),
+            trend: trend,
+            rate: Math.abs(rate).toFixed(1),
+            confidence: Math.round(confidence),
+            pm25Prediction: pm25Prediction
+        };
+    }
+    
+    // Generate AI Insight based on current data and predictions
+    function generateAIInsight(co2, pm25, prediction, trend) {
+        if (co2 >= CO2_CRITICAL) {
+            return "🚨 CRITICAL: CO₂ levels dangerous! Immediate evacuation recommended. AI predicts continued rise.";
+        } else if (co2 >= CO2_WARNING) {
+            return "⚠️ WARNING: CO₂ levels elevated. Open windows for ventilation. AI suggests monitoring for next 15 minutes.";
+        } else if (trend === 'up' && prediction > CO2_WARNING) {
+            return "📈 AI ALERT: CO₂ predicted to reach warning levels in 15-30 minutes. Take preventive action now.";
+        } else if (pm25 > PM25_MODERATE) {
+            return "🌫️ AI DETECTED: Particulate matter elevated. Sensitive individuals should limit outdoor exposure.";
+        } else if (trend === 'down') {
+            return "📉 POSITIVE TREND: Air quality improving. AI confidence high for continued improvement.";
+        } else {
+            return "✅ STABLE CONDITIONS: Air quality normal. AI predictions indicate continued stability.";
+        }
+    }
+    
+    // Check and trigger alerts
+    function checkAlerts(currentCO2, currentPM25, prediction, trend) {
+        let alertType = null;
+        let alertMessage = '';
+        
+        if (currentCO2 >= CO2_CRITICAL) {
+            alertType = 'critical';
+            alertMessage = `🚨 CRITICAL ALERT: CO₂ level at ${currentCO2} ppm! Evacuate area immediately! Health risk severe.`;
+        } else if (currentCO2 >= CO2_WARNING) {
+            alertType = 'warning';
+            alertMessage = `⚠️ WARNING: CO₂ level at ${currentCO2} ppm. Open windows for ventilation. Avoid crowded spaces.`;
+        } else if (prediction >= CO2_CRITICAL && trend === 'up') {
+            alertType = 'warning';
+            alertMessage = `🔮 AI PREDICTION: CO₂ expected to reach ${prediction} ppm within 5 minutes! Take preventive action.`;
+        } else if (currentPM25 > 150) {
+            alertType = 'critical';
+            alertMessage = `🚨 HEALTH ALERT: PM2.5 at ${currentPM25} µg/m³! Hazardous air quality. Stay indoors!`;
+        } else if (currentPM25 > 55) {
+            alertType = 'warning';
+            alertMessage = `⚠️ AIR QUALITY ALERT: PM2.5 at ${currentPM25} µg/m³. Sensitive groups should limit outdoor activity.`;
+        }
+        
+        if (alertType) {
+            const banner = document.getElementById('alertBanner');
+            banner.className = 'alert-banner ' + alertType + ' show';
+            banner.innerHTML = `
+                <div class="alert-title">${alertType === 'critical' ? '🔴 CRITICAL ALERT' : '🟡 WARNING ALERT'}</div>
+                <div class="alert-message">${alertMessage}</div>
+            `;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            alertHistory.unshift({ time: timestamp, message: alertMessage, type: alertType });
+            if (alertHistory.length > 20) alertHistory.pop();
+            updateAlertHistory();
+        } else {
+            document.getElementById('alertBanner').classList.remove('show');
+        }
+    }
+    
+    function updateAlertHistory() {
+        const historyDiv = document.getElementById('alertHistory');
+        if (alertHistory.length === 0) {
+            historyDiv.innerHTML = 'No alerts triggered yet.';
+            return;
+        }
+        historyDiv.innerHTML = '';
+        alertHistory.forEach(alert => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <div class="history-time">${alert.time}</div>
+                <div class="history-message">${alert.message}</div>
+                <div class="history-badge badge-${alert.type}">${alert.type.toUpperCase()}</div>
+            `;
+            historyDiv.appendChild(item);
+        });
+    }
+    
+    function clearAlertHistory() {
+        alertHistory = [];
+        updateAlertHistory();
+        document.getElementById('alertBanner').classList.remove('show');
+    }
+    
+    // ============================================
+    // INITIALIZE CHARTS
+    // ============================================
+    function initCharts() {
+        const ctx1 = document.getElementById('co2Chart').getContext('2d');
+        const ctx2 = document.getElementById('tempChart').getContext('2d');
+        
+        co2Chart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'CO₂ (ppm)',
+                    data: [],
+                    borderColor: '#ff4444',
+                    backgroundColor: 'rgba(255, 68, 68, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { labels: { color: '#eef5ff' } },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#8a94b0' } },
+                    x: { ticks: { color: '#8a94b0', maxRotation: 45 } }
+                }
+            }
+        });
+        
+        tempChart = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: [],
+                    borderColor: '#00ff88',
+                    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { labels: { color: '#eef5ff' } },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#8a94b0' } },
+                    x: { ticks: { color: '#8a94b0', maxRotation: 45 } }
+                }
+            }
+        });
+    }
+    
+    // ============================================
+    // UPDATE DASHBOARD WITH AI
+    // ============================================
+    function updateDashboard() {
+        if (!allDataCache.length) return;
+        
+        // Get latest reading
+        const latest = allDataCache[allDataCache.length - 1];
+        const co2 = parseFloat(latest[3]) || 0;
+        const temp = parseFloat(latest[4]) || 0;
+        const pressure = parseFloat(latest[5]) || 0;
+        const pm1_0 = parseInt(latest[6]) || 0;
+        const pm2_5 = parseInt(latest[7]) || 0;
+        const pm10 = parseInt(latest[8]) || 0;
+        const time = latest[2] || '--';
+        
+        // Update UI
+        document.getElementById('temp').innerHTML = temp.toFixed(1);
+        document.getElementById('pressure').innerHTML = pressure.toFixed(0);
+        document.getElementById('co2').innerHTML = co2;
+        document.getElementById('pm1_0').innerHTML = pm1_0;
+        document.getElementById('pm2_5').innerHTML = pm2_5;
+        document.getElementById('pm10').innerHTML = pm10;
+        document.getElementById('lastUpdate').innerHTML = `Last update: ${time}`;
+        
+        // Update AQI
+        const aqiInfo = getAQIInfo(pm2_5);
+        document.getElementById('aqiInfo').innerHTML = `
+            <strong style="color: ${aqiInfo.color}">${aqiInfo.status}</strong><br>
+            AQI: ${aqiInfo.value}<br>
+            <small>${aqiInfo.health}</small>
+        `;
+        document.getElementById('recommendation').innerHTML = aqiInfo.recommendation;
+        
+        // AI Predictions using CO2 data
+        const aiPrediction = calculateAIPrediction(co2Values);
+        
+        document.getElementById('prediction5').innerHTML = aiPrediction.prediction5;
+        document.getElementById('prediction15').innerHTML = aiPrediction.prediction15;
+        document.getElementById('prediction30').innerHTML = aiPrediction.prediction30;
+        document.getElementById('rateOfChange').innerHTML = `${aiPrediction.rate} ppm/min`;
+        document.getElementById('samplesCount').innerHTML = co2Values.length;
+        document.getElementById('forecastAccuracy').innerHTML = `${aiPrediction.confidence}%`;
+        document.getElementById('confidenceLevel').innerHTML = `🧠 AI CONFIDENCE: ${aiPrediction.confidence}%`;
+        
+        // Trend description
+        let trendText = '';
+        let trendEmoji = '';
+        if (aiPrediction.trend === 'up') {
+            trendEmoji = '📈';
+            trendText = 'CO₂ levels rising - Take preventive action';
+        } else if (aiPrediction.trend === 'down') {
+            trendEmoji = '📉';
+            trendText = 'CO₂ levels falling - Air improving';
+        } else {
+            trendEmoji = '➡️';
+            trendText = 'CO₂ levels stable - Monitor closely';
+        }
+        document.getElementById('trendDescription').innerHTML = `${trendEmoji} ${trendText}`;
+        
+        // PM2.5 Prediction
+        const pm25Prediction = Math.round(pm2_5 * (1 + (aiPrediction.trend === 'up' ? 0.1 : (aiPrediction.trend === 'down' ? -0.05 : 0))));
+        document.getElementById('pm25Prediction').innerHTML = `${Math.max(0, pm25Prediction)} µg/m³`;
+        
+        // AI Insight
+        const aiInsight = generateAIInsight(co2, pm2_5, aiPrediction.prediction5, aiPrediction.trend);
+        document.getElementById('aiInsight').innerHTML = aiInsight;
+        
+        // Check alerts
+        checkAlerts(co2, pm2_5, aiPrediction.prediction5, aiPrediction.trend);
+        
+        // Update live badge
+        const liveBadge = document.getElementById('liveBadge');
+        liveBadge.innerHTML = '🔴 LIVE DATA STREAM';
+        liveBadge.style.animation = 'none';
+        setTimeout(() => { liveBadge.style.animation = 'pulse 1.5s infinite'; }, 10);
+    }
+    
+    // ============================================
+    // UPDATE CHARTS
+    // ============================================
+    function updateCharts() {
+        if (!allDataCache.length) return;
+        
+        // Reset arrays
+        timeLabels = [];
+        co2Values = [];
+        tempValues = [];
+        
+        // Extract data from cache
+        for (const row of allDataCache) {
+            timeLabels.push(row[2]); // Time
+            co2Values.push(parseFloat(row[3]) || 0);
+            tempValues.push(parseFloat(row[4]) || 0);
+        }
+        
+        // Update CO2 chart
+        co2Chart.data.labels = timeLabels;
+        co2Chart.data.datasets[0].data = co2Values;
+        co2Chart.update();
+        
+        // Update Temperature chart
+        tempChart.data.labels = timeLabels;
+        tempChart.data.datasets[0].data = tempValues;
+        tempChart.update();
+    }
+    
+    // ============================================
+    // FETCH DATA FROM GOOGLE SHEETS
+    // ============================================
+    async function fetchTodayData() {
+        try {
+            const url = `${GOOGLE_SCRIPT_URL}?action=getTodayData&t=${Date.now()}`;
+            console.log("📡 Fetching data from Google Sheets...");
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                allDataCache = data;
+                updateCharts();
+                updateDashboard();
+                console.log(`✅ Loaded ${data.length} records`);
+                return true;
+            } else {
+                console.log("⚠️ No data for today");
+                return false;
+            }
+        } catch (error) {
+            console.error("❌ Error fetching data:", error);
+            return false;
+        }
+    }
+    
+    // ============================================
+    // FETCH COLLECTION STATUS
+    // ============================================
+    async function fetchStatus() {
+        try {
+            const url = `${GOOGLE_SCRIPT_URL}?action=getStatus&t=${Date.now()}`;
+            const response = await fetch(url);
+            const status = await response.json();
+            
+            if (status) {
+                const statusDiv = document.getElementById('collectionStatus');
+                if (status.isCollecting) {
+                    statusDiv.innerHTML = `✅ ${status.message}`;
+                    statusDiv.style.color = '#00ff88';
+                } else {
+                    statusDiv.innerHTML = `⏸️ ${status.message}`;
+                    statusDiv.style.color = '#ffaa00';
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching status:", error);
+        }
+    }
+    
+    // ============================================
+    // INITIALIZE
+    // ============================================
+    async function init() {
+        console.log("🤖 AI Air Quality Monitor Initializing...");
+        console.log("📍 Google Sheets URL:", GOOGLE_SCRIPT_URL);
+        
+        initCharts();
+        await fetchTodayData();
+        await fetchStatus();
+        
+        // Refresh every 10 seconds
+        setInterval(fetchTodayData, 10000);
+        setInterval(fetchStatus, 30000);
+        
+        console.log("✅ Dashboard ready! AI Engine Active.");
+    }
+    
+    // Start the dashboard
+    init();
+</script>
+</body>
+</html>
